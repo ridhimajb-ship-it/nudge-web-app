@@ -3,13 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Nudge API - Behavioral spending journal
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: Expenses
+    description: Expense tracking
+  - name: Reflections
+    description: Post-purchase reflections
+  - name: Dashboard
+    description: Dashboard and analytics
+  - name: Insights
+    description: Behavioral insights
+  - name: Personality
+    description: Spending personality types
+  - name: Challenges
+    description: Gentle weekly challenges
+  - name: MonthlyReflection
+    description: AI-generated monthly reflection
 paths:
   /healthz:
     get:
@@ -24,7 +40,473 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success or /api/login on failure.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileTokenExchangeRequest'
+      responses:
+        '200':
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokenExchangeSuccess'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Token did not contain usable claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Token exchange failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        '200':
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+
+  # ─── Expenses ────────────────────────────────────────────────────────────────
+  /expenses:
+    get:
+      tags: [Expenses]
+      operationId: listExpenses
+      summary: List all expenses for current user
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: "Filter by month (YYYY-MM)"
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+    post:
+      tags: [Expenses]
+      operationId: createExpense
+      summary: Log a new expense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "201":
+          description: Expense created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /expenses/{id}:
+    get:
+      tags: [Expenses]
+      operationId: getExpense
+      summary: Get a single expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expense found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      tags: [Expenses]
+      operationId: updateExpense
+      summary: Update an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseUpdate"
+      responses:
+        "200":
+          description: Updated expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Expenses]
+      operationId: deleteExpense
+      summary: Delete an expense
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Reflections ─────────────────────────────────────────────────────────────
+  /reflections/pending:
+    get:
+      tags: [Reflections]
+      operationId: listPendingReflections
+      summary: Get expenses that are 7+ days old and have no reflection yet
+      responses:
+        "200":
+          description: Expenses awaiting reflection
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+
+  /reflections:
+    get:
+      tags: [Reflections]
+      operationId: listReflections
+      summary: List all reflections for current user
+      responses:
+        "200":
+          description: List of reflections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reflection"
+    post:
+      tags: [Reflections]
+      operationId: createReflection
+      summary: Submit a reflection for an expense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReflectionInput"
+      responses:
+        "201":
+          description: Reflection saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reflection"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Dashboard ───────────────────────────────────────────────────────────────
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboard
+      summary: Get dashboard summary for current user
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: "Month to summarize (YYYY-MM). Defaults to current month."
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Insights ────────────────────────────────────────────────────────────────
+  /insights:
+    get:
+      tags: [Insights]
+      operationId: getInsights
+      summary: Get behavioral insights derived from spending data
+      responses:
+        "200":
+          description: List of behavioral insights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InsightItem"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Personality ─────────────────────────────────────────────────────────────
+  /personality:
+    get:
+      tags: [Personality]
+      operationId: getPersonality
+      summary: Get spending personality types derived from data
+      responses:
+        "200":
+          description: Spending personality analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalityResult"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Challenges ──────────────────────────────────────────────────────────────
+  /challenges:
+    get:
+      tags: [Challenges]
+      operationId: listChallenges
+      summary: Get this week's gentle challenges
+      responses:
+        "200":
+          description: Weekly challenges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Challenge"
+
+  /challenges/{id}/complete:
+    post:
+      tags: [Challenges]
+      operationId: completeChallenge
+      summary: Mark a challenge as completed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Challenge completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ─── Monthly Reflection ───────────────────────────────────────────────────────
+  /monthly-reflection:
+    get:
+      tags: [MonthlyReflection]
+      operationId: getMonthlyReflection
+      summary: Get AI-generated monthly reflection
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: "Month (YYYY-MM). Defaults to current month."
+          schema:
+            type: string
+      responses:
+        "200":
+          description: AI-generated reflection text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyReflectionResult"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — `Bearer <sid>`.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +516,318 @@ components:
       required:
         - status
 
+    # ── Auth ──────────────────────────────────────────────────────────────────
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    # ── Expenses ──────────────────────────────────────────────────────────────
+    Expense:
+      type: object
+      required: [id, userId, amount, category, merchant, date, time, mood, purchaseReason, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        amount:
+          type: number
+        category:
+          type: string
+          enum: [food, coffee, shopping, entertainment, transport, education, health, bills, travel, other]
+        merchant:
+          type: string
+        date:
+          type: string
+          description: "Calendar date YYYY-MM-DD"
+        time:
+          type: string
+          description: "Time HH:MM"
+        note:
+          type: ["string", "null"]
+        mood:
+          type: string
+          enum: [happy, calm, stressed, sad, bored, excited, tired]
+        purchaseReason:
+          type: string
+          enum: [needed_it, wanted_it, impulse, rewarded_myself, sale, friends, stress_relief, not_sure]
+        reflection:
+          oneOf:
+            - $ref: '#/components/schemas/Reflection'
+            - type: 'null'
+        createdAt:
+          type: string
+
+    ExpenseInput:
+      type: object
+      required: [amount, category, merchant, date, time, mood, purchaseReason]
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        category:
+          type: string
+          enum: [food, coffee, shopping, entertainment, transport, education, health, bills, travel, other]
+        merchant:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          description: "Calendar date YYYY-MM-DD"
+        time:
+          type: string
+          description: "Time HH:MM"
+        note:
+          type: string
+        mood:
+          type: string
+          enum: [happy, calm, stressed, sad, bored, excited, tired]
+        purchaseReason:
+          type: string
+          enum: [needed_it, wanted_it, impulse, rewarded_myself, sale, friends, stress_relief, not_sure]
+
+    ExpenseUpdate:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        category:
+          type: string
+          enum: [food, coffee, shopping, entertainment, transport, education, health, bills, travel, other]
+        merchant:
+          type: string
+          minLength: 1
+        date:
+          type: string
+        time:
+          type: string
+        note:
+          type: ["string", "null"]
+        mood:
+          type: string
+          enum: [happy, calm, stressed, sad, bored, excited, tired]
+        purchaseReason:
+          type: string
+          enum: [needed_it, wanted_it, impulse, rewarded_myself, sale, friends, stress_relief, not_sure]
+
+    # ── Reflections ───────────────────────────────────────────────────────────
+    Reflection:
+      type: object
+      required: [id, expenseId, response, createdAt]
+      properties:
+        id:
+          type: integer
+        expenseId:
+          type: integer
+        response:
+          type: string
+          enum: [buy_again, okay, didnt_need_it]
+        createdAt:
+          type: string
+
+    ReflectionInput:
+      type: object
+      required: [expenseId, response]
+      properties:
+        expenseId:
+          type: integer
+        response:
+          type: string
+          enum: [buy_again, okay, didnt_need_it]
+
+    # ── Dashboard ─────────────────────────────────────────────────────────────
+    CategoryTotal:
+      type: object
+      required: [category, total, count]
+      properties:
+        category:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+
+    DailyTotal:
+      type: object
+      required: [date, total]
+      properties:
+        date:
+          type: string
+        total:
+          type: number
+
+    MoodBreakdown:
+      type: object
+      required: [mood, count, total]
+      properties:
+        mood:
+          type: string
+        count:
+          type: integer
+        total:
+          type: number
+
+    DashboardSummary:
+      type: object
+      required: [monthlyTotal, byCategory, recentExpenses, spendingTrend, moodBreakdown, totalExpenses, avgPerDay]
+      properties:
+        monthlyTotal:
+          type: number
+        totalExpenses:
+          type: integer
+        avgPerDay:
+          type: number
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+        recentExpenses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Expense"
+        spendingTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyTotal"
+        moodBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoodBreakdown"
+        aiSummary:
+          type: ["string", "null"]
+
+    # ── Insights ──────────────────────────────────────────────────────────────
+    InsightItem:
+      type: object
+      required: [id, title, description, type, severity]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [late_night, weekend, category_habit, streak, regret, satisfaction, impulse_pattern]
+        severity:
+          type: string
+          enum: [info, notice, positive]
+        value:
+          type: ["number", "null"]
+        label:
+          type: ["string", "null"]
+
+    # ── Personality ───────────────────────────────────────────────────────────
+    PersonalityType:
+      type: object
+      required: [id, emoji, name, description]
+      properties:
+        id:
+          type: string
+        emoji:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+
+    PersonalityResult:
+      type: object
+      required: [types, summary]
+      properties:
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonalityType"
+        summary:
+          type: string
+
+    # ── Challenges ────────────────────────────────────────────────────────────
+    Challenge:
+      type: object
+      required: [id, title, description, weekStart, completed]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        weekStart:
+          type: string
+          description: "ISO date of week start"
+        completed:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+
+    # ── Monthly Reflection ────────────────────────────────────────────────────
+    MonthlyReflectionResult:
+      type: object
+      required: [text, month]
+      properties:
+        text:
+          type: string
+        month:
+          type: string

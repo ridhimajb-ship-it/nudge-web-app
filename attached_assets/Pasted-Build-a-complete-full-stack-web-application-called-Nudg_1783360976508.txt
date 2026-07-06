@@ -1,0 +1,291 @@
+Build a complete full-stack web application called **Nudge**.
+
+## 🪴 Concept
+
+Nudge is **not** a budgeting app or an expense tracker.
+
+It is an AI-powered **behavioral spending journal** for Gen Z.
+
+Instead of asking **"Where did your money go?"**, it answers:
+
+> **"Why did you spend it?"**
+
+The goal is to help users become more mindful of their spending habits through self-awareness, reflection, and personalized insights—not guilt or strict budgeting.
+
+Keep the project realistic for a **third-year Computer Science (Data Science)** student. It should be portfolio-worthy but not overly complex.
+
+---
+
+# Tech Stack
+
+Frontend:
+
+* React
+* TypeScript
+* Tailwind CSS
+* shadcn/ui
+
+Backend:
+
+* Python
+* FastAPI
+
+Database:
+
+* SQLite
+
+Data Analysis:
+
+* Pandas
+* NumPy
+
+Charts:
+
+* Plotly
+
+Use clean folder structure and modular code.
+
+---
+
+# Core Features
+
+### Authentication
+
+Simple email/password login.
+
+---
+
+### Add Expense
+
+Users manually log expenses.
+
+Fields:
+
+* Amount
+* Category
+* Merchant
+* Date
+* Time
+* Optional note
+
+Categories:
+
+* Food
+* Coffee
+* Shopping
+* Entertainment
+* Transport
+* Education
+* Health
+* Bills
+* Travel
+* Other
+
+---
+
+### Mood
+
+Ask:
+
+**"How were you feeling?"**
+
+Options:
+
+Happy
+
+Calm
+
+Stressed
+
+Sad
+
+Bored
+
+Excited
+
+Tired
+
+---
+
+### Purchase Reason
+
+Ask:
+
+**"Why did you buy this?"**
+
+Options:
+
+Needed it
+
+Wanted it
+
+Impulse
+
+Rewarded myself
+
+Sale
+
+Friends
+
+Stress relief
+
+Not sure
+
+---
+
+### Reflection
+
+Seven days later, ask:
+
+**Looking back...**
+
+❤️ I'd buy it again
+
+🙂 It was okay
+
+😅 I probably didn't need it
+
+Store this response.
+
+---
+
+### Dashboard
+
+Display:
+
+* Monthly spending
+* Spending by category
+* Recent expenses
+* Spending trend
+* AI summary
+
+---
+
+### Behavioral Insights
+
+Detect patterns such as:
+
+* Late-night spending
+* Weekend spending
+* Food delivery habits
+* Coffee habits
+* Shopping streaks
+* Most regretted purchases
+* Most satisfying purchases
+
+Generate insights only from actual user data.
+
+Never invent observations.
+
+---
+
+### Spending Personality
+
+Generate one or more personalities.
+
+Examples:
+
+🌙 Night Owl
+
+🛍 Impulse Shopper
+
+📚 Intentional Learner
+
+☕ Coffee Lover
+
+Explain each personality using the user's spending patterns.
+
+---
+
+### Monthly Reflection
+
+Generate a warm AI-written reflection instead of a report.
+
+Example:
+
+"This month you spent more intentionally than last month. You rarely regretted spending money on books and learning, while most impulse purchases happened during late evenings."
+
+Keep the tone encouraging and supportive.
+
+---
+
+### Gentle Challenges
+
+Generate small weekly goals.
+
+Examples:
+
+Skip one food delivery.
+
+Wait 24 hours before shopping.
+
+Bring coffee from home twice this week.
+
+Celebrate completed challenges.
+
+---
+
+# UI & Design
+
+The application should feel like a modern lifestyle app, not banking software.
+
+Inspiration:
+
+* Apple Journal
+* Notion
+* Monarch Money
+* Copilot Money
+* Linear
+
+Use:
+
+* Warm neutral colors
+* Sage green accents
+* Rounded cards
+* Plenty of white space
+* Beautiful typography
+* Soft shadows
+* Smooth animations
+* Clean charts
+* Minimal design
+
+The interface should feel calming, premium, and Gen Z friendly.
+
+---
+
+# Tone
+
+Never shame users.
+
+Avoid phrases like:
+
+"You overspent."
+
+Instead say:
+
+"Here's something I noticed."
+
+"You've been more mindful this week."
+
+"Small habits create big changes."
+
+The app should feel like a supportive companion.
+
+---
+
+# Deliverables
+
+Generate the complete application including:
+
+* Frontend
+* Backend
+* Database
+* Analytics
+* Charts
+* README
+* Sample data
+* Installation instructions
+
+Use production-quality but beginner-friendly code.
+
+The final result should look like a startup product that a third-year Data Science student could realistically build and confidently explain in internship interviews.
