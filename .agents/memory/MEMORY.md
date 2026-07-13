@@ -1,0 +1,3 @@
+- [Nudge AI client setup](nudge-ai-client.md) — all three AI sub-clients (client.ts, audio/client.ts, image/client.ts) must fall back to OPENAI_API_KEY when AI_INTEGRATIONS vars absent.
+- [Nudge generated hook options](nudge-hook-options.md) — generated query hooks require queryKey in options object when passing enabled; use getXxxQueryKey() helpers.
+- [Nudge non-public imports](nudge-imports.md) — never import from @workspace/api-client-react/src/generated/api.schemas; use inline types or public re-exports instead.
